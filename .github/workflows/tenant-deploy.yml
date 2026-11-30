@@ -212,8 +212,20 @@ jobs:
             exit 0
           fi
           git diff --cached --shortstat
+          # The CI-skip marker stops the client repo rebuilding what this workflow
+          # already built and deployed to its Worker. That assumes the Worker is what
+          # serves the domain. Tenants whose live site is published by their own
+          # git-connected build (e.g. a Cloudflare Pages project on this repo) must
+          # NOT get the marker: it would skip the very build that publishes the post,
+          # leaving the content in git and invisible on the site.
+          # Opt out per tenant with "gitBuildsLiveSite": true in astropayload.config.json.
+          SKIP_MARKER=" [skip ci]"
+          if [ -f astropayload.config.json ] && node -e "const c=JSON.parse(require('fs').readFileSync('astropayload.config.json','utf8'));process.exit(c.gitBuildsLiveSite===true?0:1)" 2>/dev/null; then
+            SKIP_MARKER=""
+            echo "::notice ::gitBuildsLiveSite=true — committing without the CI-skip marker so the repo's own build publishes this content."
+          fi
           git commit -q \
-            -m "chore(content): sync blog uit Payload [skip ci]" \
+            -m "chore(content): sync blog uit Payload${SKIP_MARKER}" \
             -m "Tenant: ${TENANT}. Posts: ${POSTS}. Run: ${GITHUB_RUN_URL}"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "blog_path=${BLOG_PATH}" >> "$GITHUB_OUTPUT"
