@@ -3,6 +3,9 @@
  *
  * - Indented lines (tabs / 4+ spaces) become `<pre>` code blocks in Markdown.
  * - Broken image link syntax is treated as a Vite import path.
+ *
+ * Markdown hard line breaks (two or more trailing spaces) are kept: they carry
+ * the layout of addresses, letter templates, etc.
  */
 
 export interface SanitizeMarkdownOptions {
@@ -22,7 +25,7 @@ function normalizeWordPressMarkdownIndentation(md: string): string {
   const out: string[] = []
   let inFence = false
 
-  for (const rawLine of lines) {
+  for (const [index, rawLine] of lines.entries()) {
     const trimmedEnd = rawLine.trimEnd()
 
     if (/^(`{3,}|~{3,})/.test(trimmedEnd.trimStart())) {
@@ -46,10 +49,20 @@ function normalizeWordPressMarkdownIndentation(md: string): string {
     // WordPress empty heading blocks (`####` or `#### &nbsp;`)
     if (/^#{1,6}(\s+\u00a0|\s)*$/.test(content)) continue
 
-    out.push(content)
+    out.push(isHardLineBreak(rawLine, content, lines[index + 1]) ? `${content}  ` : content)
   }
 
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n'
+}
+
+/**
+ * Two trailing spaces only produce a `<br>` when the same block continues on the
+ * next line. Anywhere else they are noise and stay trimmed.
+ */
+function isHardLineBreak(rawLine: string, content: string, nextLine: string | undefined): boolean {
+  if (!/ {2}$/.test(rawLine)) return false
+  if (/^#{1,6}(\s|$)/.test(content)) return false
+  return Boolean(nextLine?.trim())
 }
 
 function fixMarkdownImages(md: string): string {
