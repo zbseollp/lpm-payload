@@ -12,7 +12,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/**/*.test.ts",
+    "test": "node --experimental-strip-types --import ./resolve-ts.mjs --test src/**/*.test.ts",
     "lint": "echo \"no lint\""
   },
   "dependencies": {

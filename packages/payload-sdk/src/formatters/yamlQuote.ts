@@ -13,5 +13,11 @@ export function quoteYamlScalar(s: string): string {
     !/^[\w\d:./@-]+$/.test(s)
 
   if (!needsQuotes) return s
-  return `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+  // Line breaks are escaped so a value stays on one frontmatter line.
+  const escaped = s
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n')
+  return `"${escaped}"`
 }
