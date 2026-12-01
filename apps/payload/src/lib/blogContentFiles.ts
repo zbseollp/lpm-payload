@@ -4,6 +4,7 @@
 
 import {
   normalizeFrontmatterArrayFields,
+  parseYamlFrontmatter,
   resolveBlogSlug,
   sanitizeBlogSlug,
   sanitizeMarkdownForAstro,
@@ -64,37 +65,6 @@ export function listBlogContentFilenames(entries: string[], limit?: number): str
 
 export function countBlogContentFilenames(entries: string[]): number {
   return listBlogContentFilenames(entries).length
-}
-
-function parseFrontmatter(raw: string): { data: Record<string, unknown>; body: string } {
-  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/)
-  if (!match?.[1] || match[2] === undefined) return { data: {}, body: raw.trim() }
-  const data: Record<string, unknown> = {}
-  const block = match[1]
-  const body = match[2].trim()
-  let currentList: string | null = null
-
-  for (const line of block.split('\n')) {
-    const listItem = line.match(/^\s+-\s+(.+)$/)
-    if (listItem?.[1] && currentList) {
-      const arr = (data[currentList] as string[]) ?? []
-      arr.push(listItem[1].replace(/^["']|["']$/g, ''))
-      data[currentList] = arr
-      continue
-    }
-    const kv = line.match(/^([\w-]+):\s*(.*)$/)
-    if (!kv?.[1]) continue
-    const key = kv[1]
-    const value = kv[2] ?? ''
-    if (value === '') {
-      currentList = key
-      data[key] = []
-      continue
-    }
-    currentList = null
-    data[key] = value.replace(/^["']|["']$/g, '')
-  }
-  return { data, body }
 }
 
 function splitKnown(data: Record<string, unknown>) {
@@ -178,7 +148,7 @@ export function blogPostDataFromFile(
   slug: string,
   tenantId: string | number,
 ): Record<string, unknown> {
-  const { data, body: rawBody } = parseFrontmatter(raw)
+  const { data, body: rawBody } = parseYamlFrontmatter(raw)
   const { known, extra } = splitKnown(data)
   const title = nonEmptyString(known.title) ?? slug
   const description = resolveImportDescription(known, extra, rawBody, title)
